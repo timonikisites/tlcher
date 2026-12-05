@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Технический разбор: Рекламные механизмы (Adware) в лаунчере</title>
+    <style>
+        :root {
+            --bg-color: #0d1117;
+            --card-bg: #161b22;
+            --border-color: #30363d;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --accent-red: #f85149;
+            --accent-blue: #58a6ff;
+            --accent-green: #3fb950;
+            --code-bg: #010409;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 960px;
+            margin: 0 auto;
+        }
+
+        header {
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 24px;
+            margin-bottom: 32px;
+        }
+
+        .badge {
+            display: inline-block;
+            background-color: rgba(248, 81, 73, 0.15);
+            color: var(--accent-red);
+            border: 1px solid rgba(248, 81, 73, 0.4);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            color: #ffffff;
+            margin-bottom: 12px;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        h2 {
+            color: #ffffff;
+            font-size: 1.4rem;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        p {
+            margin-bottom: 16px;
+        }
+
+        ul {
+            margin-left: 20px;
+            margin-bottom: 16px;
+        }
+
+        li {
+            margin-bottom: 8px;
+        }
+
+        code {
+            background-color: rgba(110, 118, 129, 0.2);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+            font-size: 0.9em;
+            color: var(--accent-blue);
+        }
+
+        pre {
+            background-color: var(--code-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 16px;
+            overflow-x: auto;
+            font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+            font-size: 0.85rem;
+            line-height: 1.45;
+            margin-bottom: 16px;
+            color: #e6edf3;
+        }
+
+        .comment { color: #8b949e; }
+        .keyword { color: #ff7b72; }
+        .type { color: #79c0ff; }
+        .string { color: #a5d6ff; }
+        .highlight-line {
+            background-color: rgba(248, 81, 73, 0.15);
+            display: block;
+            margin: 0 -16px;
+            padding: 0 16px;
+            border-left: 3px solid var(--accent-red);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px;
+            margin-top: 16px;
+        }
+
+        .mini-card {
+            background-color: var(--code-bg);
+            border: 1px solid var(--border-color);
+            padding: 16px;
+            border-radius: 6px;
+        }
+
+        .mini-card h3 {
+            color: var(--accent-red);
+            font-size: 1rem;
+            margin-bottom: 8px;
+        }
+
+        footer {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border-color);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <span class="badge">Анализ исходного кода • starter-core-1.268-v6.jar</span>
+        <h1>Почему новый TLauncher содержит Adware: разбор кода</h1>
+        <p class="subtitle">Техническое исследование пакета <code>by.gdev.updater</code> из исполняемого файла апдейтера.</p>
+    </header>
+
+    <div class="card">
+        <h2>📌 Суть проблемы</h2>
+        <p>При декомпиляции модуля обновления лаунчера (<code>starter-core-1.268-v6.jar</code>) в пакете <code>by.gdev.updater</code> обнаруживается полноценная система монетизации через тихую и принудительную установку стороннего ПО (офферов).</p>
+        <p>Это не просто показ баннеров внутри окна игры, а полноценный загрузчик сторонних исполняемых файлов (<code>.exe</code>) с таргетингом по странам, обходом отказов пользователя и визуальным обманом (Dark Patterns).</p>
+    </div>
+
+    <div class="card">
+        <h2>1. Система таргетированной установки ПО (<code>Offer.class</code> & <code>Update.class</code>)</h2>
+        <p>Лаунчер загружает с сервера конфигурацию рекламных предложений (<code>List&lt;Offer&gt;</code>). Каждый оффер содержит параметры для скрытой или навязанной установки программ:</p>
+        
+        <pre><span class="keyword">public class</span> <span class="type">Offer</span> {
+    <span class="keyword">private int</span> offerId;
+    <span class="keyword">private</span> List&lt;String&gt; countries;       <span class="comment">// Таргетинг по странам</span>
+    <span class="keyword">private</span> List&lt;String&gt; countriesExcept; <span class="comment">// Страны-исключения</span>
+<span class="highlight-line">    <span class="keyword">private int</span> offerReactivate;          <span class="comment">// Через какое время снова навязывать оффер после отказа</span></span>
+<span class="highlight-line">    <span class="keyword">private int</span> offerRefusalDelay;        <span class="comment">// Задержка перед возможностью отказаться</span></span>
+    <span class="keyword">private int</span> weight;                   <span class="comment">// Приоритет (вес) оффера при розыгрыше</span>
+<span class="highlight-line">    <span class="keyword">private</span> String installer;             <span class="comment">// Ссылка или имя стороннего установщика</span></span>
+<span class="highlight-line">    <span class="keyword">private</span> Map&lt;String, String&gt; args;     <span class="comment">// Аргументы запуска (например, /S для тихой установки)</span></span>
+}</pre>
+
+        <p>В классе <code>Update.class</code> реализован алгоритм выбора оффера для конкретного пользователя на основе его геолокации (<code>userCountry</code>) и веса рекламного контракта. Даже если пользователь уже сталкивался с этим ПО, флаг <code>isAllowInstalledAgain()</code> позволяет установить его повторно.</p>
+    </div>
+
+    <div class="card">
+        <h2>2. Темные паттерны в интерфейсе (Dark Patterns)</h2>
+        <p>Анализ UI-компонентов апдейтера показывает намеренное усложнение отказа от установки дополнительного ПО:</p>
+
+        <div class="grid">
+            <div class="mini-card">
+                <h3>Таймеры на отказ</h3>
+                <p>Поля <code>offerDelay</code> и <code>offerEmptyCheckboxDelay</code> в <code>Update.class</code> задают искусственную задержку перед тем, как пользователь сможет снять галочку или пропустить рекламу.</p>
+            </div>
+            <div class="mini-card">
+                <h3>Подмена состояний чекбокса</h3>
+                <p>Класс <code>OwnImageCheckBox</code> использует кастомные иконки (<code>onText</code>, <code>offText</code>), что позволяет визуально маскировать состояние согласия на установку.</p>
+            </div>
+            <div class="mini-card">
+                <h3>Принудительные обновления</h3>
+                <p>Метод <code>isMandatory()</code> блокирует запуск лаунчера, если версия клиента ниже <code>aboveMandatoryVersion</code>, вынуждая пользователя пройти через окно с офферами.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>3. Запуск с правами администратора и без них</h2>
+        <p>В классе <code>Update.class</code> присутствуют два отдельных списка для запускаемых файлов:</p>
+        <pre><span class="keyword">private</span> List&lt;String&gt; rootAccessExe;    <span class="comment">// Файлы, требующие прав Администратора (UAC)</span>
+<span class="keyword">private</span> List&lt;String&gt; notRootAccessExe; <span class="comment">// Файлы, запускаемые в пространстве пользователя без UAC</span></pre>
+        <p>Наличие <code>notRootAccessExe</code> означает, что даже если пользователь не выдаст права администратора, лаунчер всё равно запустит партнерские программы, устанавливающиеся в директорию <code>AppData</code> текущего пользователя.</p>
+    </div>
+
+    <div class="card">
+        <h2>4. Отслеживание наведения курсора (<code>RoundUpdaterButton.class</code>)</h2>
+        <p>В коде кастомной кнопки обновления обнаружен слушатель событий мыши, который фиксирует намерение пользователя ещё до совершения клика:</p>
+        <pre>addMouseListener(<span class="keyword">new</span> MouseAdapter() {
+    <span class="keyword">public void</span> mouseEntered(MouseEvent e) {
+<span class="highlight-line">        userChoose.set(code); <span class="comment">// Запись выбора при простом наведении курсора</span></span>
+        RoundUpdaterButton.<span class="keyword">this</span>.setBackground(mouseUnder);
+    }
+});</pre>
+    </div>
+
+    <footer>
+        <p>Материал подготовлен на основе статического анализа байт-кода <code>by.gdev.updater</code> (Java 8).</p>
+    </footer>
+</div>
+
+</body>
+</html>
